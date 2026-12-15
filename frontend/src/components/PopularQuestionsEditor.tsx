@@ -1,3 +1,25 @@
+import {
+  DndContext,
+  PointerSensor,
+  KeyboardSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
+  useDroppable,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
+
+import { CSS } from '@dnd-kit/utilities';
+import { GripVertical } from 'lucide-react';
+
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -23,6 +45,58 @@ import {
   HotkeyId,
 } from '../data/hotkeys';
 
+interface SortablePresetProps {
+  id: string;
+  children: React.ReactNode;
+}
+
+function SortablePreset({ id, children }: SortablePresetProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.4 : 1,
+      }}
+      {...attributes}
+      {...listeners}
+      className="cursor-grab active:cursor-grabbing"
+    >
+      {children}
+    </div>
+  );
+}
+
+interface CategoryDropZoneProps {
+  id: string;
+  children: React.ReactNode;
+}
+
+function CategoryDropZone({ id, children }: CategoryDropZoneProps) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`rounded-lg transition-colors ${
+        isOver ? 'ring-2 ring-[#3B82F6] bg-[#EFF6FF]' : ''
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
 interface PopularQuestionsEditorProps {
   config: PopularQuestionsConfig;
   onSave: (config: PopularQuestionsConfig) => void;
@@ -42,6 +116,16 @@ export const PopularQuestionsEditor: React.FC<PopularQuestionsEditorProps> = ({
     structuredClone(config),
   );
   const hotkeys = loadHotkeys();
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -170,6 +254,93 @@ export const PopularQuestionsEditor: React.FC<PopularQuestionsEditorProps> = ({
     setDraft(structuredClone(DEFAULT_POPULAR_QUESTIONS));
   };
 
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+
+    const activeId = String(active.id);
+    const overId = String(over.id);
+
+    setDraft((prev) => {
+      const sourceCategory = prev.categories.find((category) =>
+        category.presets.some((preset) => preset.id === activeId),
+      );
+
+      if (!sourceCategory) return prev;
+
+      const targetCategory = prev.categories.find(
+        (category) =>
+          category.id === overId ||
+          category.presets.some((preset) => preset.id === overId),
+      );
+
+      if (!targetCategory) return prev;
+
+      const sourceIndex = sourceCategory.presets.findIndex(
+        (preset) => preset.id === activeId,
+      );
+
+      const targetIndex = targetCategory.presets.findIndex(
+        (preset) => preset.id === overId,
+      );
+
+      // Перестановка внутри одной категории
+      if (sourceCategory.id === targetCategory.id) {
+        const newIndex =
+          targetIndex === -1
+            ? sourceCategory.presets.length - 1
+            : targetIndex;
+
+        return {
+          ...prev,
+          categories: prev.categories.map((category) =>
+            category.id === sourceCategory.id
+              ? {
+                  ...category,
+                  presets: arrayMove(
+                    category.presets,
+                    sourceIndex,
+                    newIndex,
+                  ),
+                }
+              : category,
+          ),
+        };
+      }
+
+      // Перемещение в другую категорию
+      const preset = sourceCategory.presets[sourceIndex];
+      if (!preset) return prev;
+
+      return {
+        ...prev,
+        categories: prev.categories.map((category) => {
+          if (category.id === sourceCategory.id) {
+            return {
+              ...category,
+              presets: category.presets.filter(
+                (item) => item.id !== activeId,
+              ),
+            };
+          }
+
+          if (category.id === targetCategory.id) {
+            const presets = [...category.presets];
+
+            if (targetIndex === -1) {
+              presets.push(preset);
+            } else {
+              presets.splice(targetIndex, 0, preset);
+            }
+
+            return { ...category, presets };
+          }
+
+          return category;
+        }),
+      };
+    });
+  };
+
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div
@@ -208,288 +379,301 @@ export const PopularQuestionsEditor: React.FC<PopularQuestionsEditorProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          {draft.categories.length === 0 && (
-            <div className="text-center py-8 text-sm text-[#94A3B8]">
-              Нет категорий. Добавьте первую.
-            </div>
-          )}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            {draft.categories.length === 0 && (
+              <div className="text-center py-8 text-sm text-[#94A3B8]">
+                Нет категорий. Добавьте первую.
+              </div>
+            )}
 
-          {draft.categories.map((cat) => {
-            const collapsed = collapsedCategories.has(cat.id);
-            const isEditingCat = editingCategoryId === cat.id;
+            {draft.categories.map((cat) => {
+              const collapsed = collapsedCategories.has(cat.id);
+              const isEditingCat = editingCategoryId === cat.id;
 
-            return (
-              <div
-                key={cat.id}
-                className="rounded-lg border border-[#DBEAFE] bg-[#F8FBFF]"
-              >
-                {/* Category header */}
-                <div className="flex items-center gap-2 px-3 py-2 border-b border-[#DBEAFE]">
-                  <button
-                    type="button"
-                    onClick={() => toggleCollapse(cat.id)}
-                    className="p-0.5 text-[#475569] hover:text-[#0F172A]"
-                    aria-label={collapsed ? 'Развернуть' : 'Свернуть'}
-                  >
-                    {collapsed ? (
-                      <ChevronDown className="w-4 h-4" />
+              return (
+              <CategoryDropZone id={cat.id}>
+                <div
+                  className="rounded-lg border border-[#DBEAFE] bg-[#F8FBFF]"
+                >
+                  {/* Category header */}
+                  <div className="flex items-center gap-2 px-3 py-2 border-b border-[#DBEAFE]">
+                    <button
+                      type="button"
+                      onClick={() => toggleCollapse(cat.id)}
+                      className="p-0.5 text-[#475569] hover:text-[#0F172A]"
+                      aria-label={collapsed ? 'Развернуть' : 'Свернуть'}
+                    >
+                      {collapsed ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronUp className="w-4 h-4" />
+                      )}
+                    </button>
+
+                    {isEditingCat ? (
+                      <input
+                        type="text"
+                        defaultValue={cat.name}
+                        autoFocus
+                        onBlur={(e) => handleRenameCategory(cat.id, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleRenameCategory(cat.id, e.currentTarget.value);
+                          }
+                          if (e.key === 'Escape') setEditingCategoryId(null);
+                        }}
+                        className="flex-1 px-2 py-1 text-sm font-semibold text-[#0F172A] border border-[#3B82F6] rounded-md focus:outline-none"
+                      />
                     ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </button>
-
-                  {isEditingCat ? (
-                    <input
-                      type="text"
-                      defaultValue={cat.name}
-                      autoFocus
-                      onBlur={(e) => handleRenameCategory(cat.id, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          handleRenameCategory(cat.id, e.currentTarget.value);
-                        }
-                        if (e.key === 'Escape') setEditingCategoryId(null);
-                      }}
-                      className="flex-1 px-2 py-1 text-sm font-semibold text-[#0F172A] border border-[#3B82F6] rounded-md focus:outline-none"
-                    />
-                  ) : (
-                    <span className="flex-1 text-sm font-semibold text-[#0F172A]">
-                      {cat.name}
-                      <span className="ml-2 text-xs font-normal text-[#94A3B8]">
-                        ({cat.presets.length})
+                      <span className="flex-1 text-sm font-semibold text-[#0F172A]">
+                        {cat.name}
+                        <span className="ml-2 text-xs font-normal text-[#94A3B8]">
+                          ({cat.presets.length})
+                        </span>
                       </span>
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setEditingCategoryId(cat.id)}
-                    className="p-1 text-[#475569] hover:text-[#2563EB] hover:bg-white rounded transition-colors"
-                    title="Переименовать категорию"
-                    aria-label="Переименовать"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCategory(cat.id)}
-                    className="p-1 text-[#475569] hover:text-[#EF4444] hover:bg-white rounded transition-colors"
-                    title="Удалить категорию"
-                    aria-label="Удалить"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Presets */}
-                {!collapsed && (
-                  <div className="p-3 space-y-1.5">
-                    {cat.presets.length === 0 && (
-                      <p className="text-xs text-[#94A3B8] py-1">
-                        Нет заготовок в этой категории
-                      </p>
                     )}
-
-                    {cat.presets.map((preset) => {
-                      const isEditing = editingPresetId === preset.id;
-                      const isMoving =
-                        movingPreset?.fromCategoryId === cat.id &&
-                        movingPreset.presetId === preset.id;
-
-                      return (
-                        <div
-                          key={preset.id}
-                          className={`rounded-md border bg-white px-2 py-1.5 ${
-                            isMoving
-                              ? 'border-[#F59E0B] ring-2 ring-[#F59E0B]/30'
-                              : 'border-[#DBEAFE]'
-                          }`}
-                        >
-                          {isEditing ? (
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
-                                  Кнопка
-                                </span>
-                                <input
-                                  type="text"
-                                  defaultValue={preset.label}
-                                  autoFocus
-                                  onBlur={(e) =>
-                                    handleUpdatePreset(cat.id, preset.id, {
-                                      label: e.target.value,
-                                    })
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleUpdatePreset(cat.id, preset.id, {
-                                        label: e.currentTarget.value,
-                                      });
-                                      setEditingPresetId(null);
-                                    }
-                                    if (e.key === 'Escape') setEditingPresetId(null);
-                                  }}
-                                  className="flex-1 px-2 py-1 text-xs border border-[#BFDBFE] rounded focus:outline-none focus:border-[#3B82F6]"
-                                />
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
-                                  Текст
-                                </span>
-                                <input
-                                  type="text"
-                                  defaultValue={preset.value}
-                                  onBlur={(e) =>
-                                    handleUpdatePreset(cat.id, preset.id, {
-                                      value: e.target.value,
-                                    })
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleUpdatePreset(cat.id, preset.id, {
-                                        value: e.currentTarget.value,
-                                      });
-                                      setEditingPresetId(null);
-                                    }
-                                    if (e.key === 'Escape') setEditingPresetId(null);
-                                  }}
-                                  className="flex-1 px-2 py-1 text-xs border border-[#BFDBFE] rounded focus:outline-none focus:border-[#3B82F6]"
-                                />
-                              </div>
-
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
-                                  Хоткей
-                                </span>
-
-                                <select
-                                  value={preset.shortcut ?? ''}
-                                  onChange={(e) =>
-                                    handleUpdatePreset(cat.id, preset.id, {
-                                      shortcut: e.target.value || undefined,
-                                    })
-                                  }
-                                  className="flex-1 min-w-0 px-2 py-1 text-xs border border-[#BFDBFE] rounded bg-white focus:outline-none focus:border-[#3B82F6]"
-                                >
-                                  <option value="">Не назначен</option>
-
-                                  {Array.from({ length: 9 }, (_, index) => {
-                                    const number = String(index + 1);
-                                    const hotkeyId = `template${number}` as HotkeyId;
-
-                                    const isTaken = draft.categories.some((category) =>
-                                      category.presets.some(
-                                        (other) =>
-                                          other.id !== preset.id && other.shortcut === number,
-                                      ),
-                                    );
-
-                                    return (
-                                      <option key={number} value={number} disabled={isTaken}>
-                                        {formatHotkey(hotkeys[hotkeyId])}
-                                        {isTaken ? ' (занято)' : ''}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingPresetId(null)}
-                                  className="p-1 text-[#10B981] hover:bg-[#EFF6FF] rounded shrink-0"
-                                  aria-label="Готово"
-                                  title="Готово"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="text-xs font-medium text-[#0F172A] truncate">
-                                  {preset.label}
-                                </div>
-                                <div className="text-[10px] text-[#94A3B8] truncate font-mono">
-                                  → «{preset.value}»
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setEditingPresetId(preset.id)}
-                                className="p-1 text-[#475569] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded transition-colors"
-                                title="Редактировать"
-                                aria-label="Редактировать"
-                              >
-                                <Pencil className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setMovingPreset({
-                                    fromCategoryId: cat.id,
-                                    presetId: preset.id,
-                                  })
-                                }
-                                className="p-1 text-[#475569] hover:text-[#F59E0B] hover:bg-amber-50 rounded transition-colors"
-                                title="Переместить в другую категорию"
-                                aria-label="Переместить"
-                              >
-                                <ArrowRightLeft className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePreset(cat.id, preset.id)}
-                                className="p-1 text-[#475569] hover:text-[#EF4444] hover:bg-red-50 rounded transition-colors"
-                                title="Удалить"
-                                aria-label="Удалить"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
 
                     <button
                       type="button"
-                      onClick={() => handleAddPreset(cat.id)}
-                      className="w-full py-1.5 text-xs font-medium text-[#2563EB] border border-dashed border-[#93C5FD] rounded-md hover:bg-[#EFF6FF] transition-colors flex items-center justify-center gap-1"
+                      onClick={() => setEditingCategoryId(cat.id)}
+                      className="p-1 text-[#475569] hover:text-[#2563EB] hover:bg-white rounded transition-colors"
+                      title="Переименовать категорию"
+                      aria-label="Переименовать"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      Добавить заготовку
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCategory(cat.id)}
+                      className="p-1 text-[#475569] hover:text-[#EF4444] hover:bg-white rounded transition-colors"
+                      title="Удалить категорию"
+                      aria-label="Удалить"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                )}
-              </div>
-            );
-          })}
 
-          {/* Add category */}
-          <div className="flex items-center gap-2 pt-2 border-t border-[#DBEAFE]">
-            <input
-              type="text"
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddCategory();
-              }}
-              placeholder="Название новой категории"
-              className="flex-1 px-3 py-2 text-sm border border-[#BFDBFE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-transparent"
-            />
-            <button
-              type="button"
-              onClick={handleAddCategory}
-              disabled={!newCategoryName.trim()}
-              className="px-3 py-2 text-xs font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] rounded-lg hover:bg-[#DBEAFE] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Добавить категорию
-            </button>
+                  {/* Presets */}
+                  {!collapsed && (
+                  <SortableContext
+                    items={cat.presets.map((preset) => preset.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="p-3 space-y-1.5">
+                      {cat.presets.length === 0 && (
+                        <p className="text-xs text-[#94A3B8] py-1">
+                          Нет заготовок в этой категории
+                        </p>
+                      )}
+
+                      {cat.presets.map((preset) => {
+                        const isEditing = editingPresetId === preset.id;
+                        const isMoving =
+                          movingPreset?.fromCategoryId === cat.id &&
+                          movingPreset.presetId === preset.id;
+
+                        return (
+                        <SortablePreset key={preset.id} id={preset.id}>
+                          <div
+                            className={`rounded-md border bg-white px-2 py-1.5 ${
+                              isMoving
+                                ? 'border-[#F59E0B] ring-2 ring-[#F59E0B]/30'
+                                : 'border-[#DBEAFE]'
+                            }`}
+                          >
+                            {isEditing ? (
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
+                                    Кнопка
+                                  </span>
+                                  <input
+                                    type="text"
+                                    defaultValue={preset.label}
+                                    autoFocus
+                                    onBlur={(e) =>
+                                      handleUpdatePreset(cat.id, preset.id, {
+                                        label: e.target.value,
+                                      })
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        handleUpdatePreset(cat.id, preset.id, {
+                                          label: e.currentTarget.value,
+                                        });
+                                        setEditingPresetId(null);
+                                      }
+                                      if (e.key === 'Escape') setEditingPresetId(null);
+                                    }}
+                                    className="flex-1 px-2 py-1 text-xs border border-[#BFDBFE] rounded focus:outline-none focus:border-[#3B82F6]"
+                                  />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
+                                    Текст
+                                  </span>
+                                  <input
+                                    type="text"
+                                    defaultValue={preset.value}
+                                    onBlur={(e) =>
+                                      handleUpdatePreset(cat.id, preset.id, {
+                                        value: e.target.value,
+                                      })
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        handleUpdatePreset(cat.id, preset.id, {
+                                          value: e.currentTarget.value,
+                                        });
+                                        setEditingPresetId(null);
+                                      }
+                                      if (e.key === 'Escape') setEditingPresetId(null);
+                                    }}
+                                    className="flex-1 px-2 py-1 text-xs border border-[#BFDBFE] rounded focus:outline-none focus:border-[#3B82F6]"
+                                  />
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] uppercase font-bold text-[#94A3B8] w-[48px] shrink-0">
+                                    Хоткей
+                                  </span>
+
+                                  <select
+                                    value={preset.shortcut ?? ''}
+                                    onChange={(e) =>
+                                      handleUpdatePreset(cat.id, preset.id, {
+                                        shortcut: e.target.value || undefined,
+                                      })
+                                    }
+                                    className="flex-1 min-w-0 px-2 py-1 text-xs border border-[#BFDBFE] rounded bg-white focus:outline-none focus:border-[#3B82F6]"
+                                  >
+                                    <option value="">Не назначен</option>
+
+                                    {Array.from({ length: 9 }, (_, index) => {
+                                      const number = String(index + 1);
+                                      const hotkeyId = `template${number}` as HotkeyId;
+
+                                      const isTaken = draft.categories.some((category) =>
+                                        category.presets.some(
+                                          (other) =>
+                                            other.id !== preset.id && other.shortcut === number,
+                                        ),
+                                      );
+
+                                      return (
+                                        <option key={number} value={number} disabled={isTaken}>
+                                          {formatHotkey(hotkeys[hotkeyId])}
+                                          {isTaken ? ' (занято)' : ''}
+                                        </option>
+                                      );
+                                    })}
+                                  </select>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingPresetId(null)}
+                                    className="p-1 text-[#10B981] hover:bg-[#EFF6FF] rounded shrink-0"
+                                    aria-label="Готово"
+                                    title="Готово"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xs font-medium text-[#0F172A] truncate">
+                                    {preset.label}
+                                  </div>
+                                  <div className="text-[10px] text-[#94A3B8] truncate font-mono">
+                                    → «{preset.value}»
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPresetId(preset.id)}
+                                  className="p-1 text-[#475569] hover:text-[#2563EB] hover:bg-[#EFF6FF] rounded transition-colors"
+                                  title="Редактировать"
+                                  aria-label="Редактировать"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setMovingPreset({
+                                      fromCategoryId: cat.id,
+                                      presetId: preset.id,
+                                    })
+                                  }
+                                  className="p-1 text-[#475569] hover:text-[#F59E0B] hover:bg-amber-50 rounded transition-colors"
+                                  title="Переместить в другую категорию"
+                                  aria-label="Переместить"
+                                >
+                                  <ArrowRightLeft className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePreset(cat.id, preset.id)}
+                                  className="p-1 text-[#475569] hover:text-[#EF4444] hover:bg-red-50 rounded transition-colors"
+                                  title="Удалить"
+                                  aria-label="Удалить"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </SortablePreset>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => handleAddPreset(cat.id)}
+                        className="w-full py-1.5 text-xs font-medium text-[#2563EB] border border-dashed border-[#93C5FD] rounded-md hover:bg-[#EFF6FF] transition-colors flex items-center justify-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Добавить заготовку
+                      </button>
+                    </div>
+                  </SortableContext>
+                  )}
+                </div>
+              </CategoryDropZone>
+              );
+            })}
+
+            {/* Add category */}
+            <div className="flex items-center gap-2 pt-2 border-t border-[#DBEAFE]">
+              <input
+                type="text"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddCategory();
+                }}
+                placeholder="Название новой категории"
+                className="flex-1 px-3 py-2 text-sm border border-[#BFDBFE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-transparent"
+              />
+              <button
+                type="button"
+                onClick={handleAddCategory}
+                disabled={!newCategoryName.trim()}
+                className="px-3 py-2 text-xs font-semibold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] rounded-lg hover:bg-[#DBEAFE] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Добавить категорию
+              </button>
+            </div>
           </div>
-        </div>
+        </DndContext>
 
         {/* Move preset dialog */}
         {movingPreset && (

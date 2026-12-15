@@ -23,6 +23,7 @@ import {
   KnowledgeGapGroup,
   GapGroupMember,
   GapGroupResolveRequest,
+  GapReason,
 } from '../types/knowledgeGaps';
 import {
   DEFAULT_FILTERS,
@@ -198,6 +199,23 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function normalizeReason(reason: string | null | undefined): GapReason | null {
+  if (!reason) return null;
+
+  const normalized = reason.trim().replace(/^user_feedback:/, '');
+
+  const allowedReasons: GapReason[] = [
+    'no_knowledge_base_answer',
+    'knowledge_incomplete',
+    'knowledge_outdated',
+    'knowledge_conflict',
+  ];
+
+  return allowedReasons.includes(normalized as GapReason)
+    ? (normalized as GapReason)
+    : null;
+}
+
 export function KnowledgeGapsPage() {
   const { user, logout } = useAuth();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -295,7 +313,10 @@ export function KnowledgeGapsPage() {
     const filtered = periodGaps.filter((gap) => {
       if (!filters.statuses.includes(gap.status)) return false;
       if (!filters.sources.includes(gap.source)) return false;
-      if (!filters.reasons.includes(gap.reason)) return false;
+      
+      const reason = normalizeReason(gap.answerabilityReason);
+
+      if (!reason || !filters.reasons.includes(reason)) return false;
 
       const search = filters.search.trim().toLowerCase().replace(/ё/g, 'е');
       if (!search) return true;
@@ -583,11 +604,11 @@ export function KnowledgeGapsPage() {
       <AdminHeader onLogout={handleLogout} />
 
       <div className="flex min-h-0 flex-1">
-        <AdminSidebar
+        {/* <AdminSidebar
           gapCount={gaps.filter((gap) => gap.status === 'open' || gap.status === 'in_review').length}
           onNavigate={handleNavigate}
           onLogout={handleLogout}
-        />
+        /> */}
 
         <main className="min-w-0 flex-1 overflow-y-auto bg-med-bg p-6">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4">

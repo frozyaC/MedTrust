@@ -86,16 +86,24 @@ export function SourceBadge({ source }: { source: GapSource }) {
   );
 }
 
-export function ReasonBadge({ reason }: { reason: GapReason }) {
-  const style = REASON_STYLES[reason];
-  const label = labelFor(REASON_OPTIONS, reason, reason);
+export function ReasonBadge({ reason }: { reason: string }) {
+  const normalizedReason = reason.replace(/^user_feedback:/, '') as GapReason;
+
+  const style = REASON_STYLES[normalizedReason];
+  const label = labelFor(
+    REASON_OPTIONS,
+    normalizedReason,
+    normalizedReason,
+  );
 
   return (
     <span
       title={label}
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium ${style.container}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium ${style?.container ?? ''}`}
     >
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${style?.dot ?? ''}`}
+      />
       {label}
     </span>
   );

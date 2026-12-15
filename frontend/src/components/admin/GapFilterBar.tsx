@@ -172,8 +172,8 @@ export function GapFilterBar({
           type="text"
           value={filters.search}
           onChange={(event) => onChange({ search: event.target.value })}
-          placeholder="Поиск по вопросу или нормализованному запросу"
-          aria-label="Поиск по вопросу или нормализованному запросу"
+          placeholder="Поиск по вопросу"
+          aria-label="Поиск по вопросу"
           className="h-10 w-full rounded-lg border border-med-border bg-med-surface pl-9 pr-9 text-sm text-med-text-primary outline-none transition-colors placeholder:text-med-text-muted focus:border-med-primary focus:ring-2 focus:ring-med-primary/20"
         />
         {filters.search && (
@@ -196,12 +196,12 @@ export function GapFilterBar({
           onChange={(statuses) => onChange({ statuses })}
         />
 
-        <MultiSelect<GapSource>
+        {/* <MultiSelect<GapSource>
           label="Источник"
           options={SOURCE_OPTIONS}
           values={filters.sources}
           onChange={(sources) => onChange({ sources })}
-        />
+        /> */}
 
         <MultiSelect<GapReason>
           label="Причина"

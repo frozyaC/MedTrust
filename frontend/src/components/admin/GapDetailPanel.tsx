@@ -233,27 +233,12 @@ export function GapDetailPanel({
           <PanelSection title="Вопрос">
             <div className="rounded-lg border border-med-border bg-med-bg/40 p-3">
               <p className="text-base leading-6 text-med-text-primary">{gap.rawQuestion}</p>
-
-              <div className="mt-3 border-t border-med-border/70 pt-2.5">
-                <div className="text-xs uppercase tracking-wide text-med-text-muted">
-                  Нормализованный запрос
-                </div>
-                <p className="mt-1 text-sm leading-5 text-med-text-secondary">
-                  {gap.resolvedQuery || '—'}
-                </p>
-              </div>
             </div>
 
             <div className="flex gap-2 text-sm leading-5 text-med-text-secondary">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-med-primary" />
               <span>{formatReasonLabel(gap.answerabilityReason)}</span>
             </div>
-
-            {typeof gap.confidence === 'number' && (
-              <div className="text-xs leading-4 text-med-text-muted">
-                Уверенность нормализации: {Math.round(gap.confidence * 100)}%
-              </div>
-            )}
           </PanelSection>
 
           {gap.suggestedMergeCount && gap.suggestedMergeCount > 0 && (
@@ -341,14 +326,6 @@ export function GapDetailPanel({
           )}
           <RelatedGapGroups gapId={Number(gap.id)} onOpen={onOpenGroup} />
 
-          <PanelSection title="Связи">
-            <div className="space-y-1.5 rounded-lg border border-med-border bg-med-surface p-2.5">
-              <IdRow label="query_id" value={gap.queryId} />
-              <IdRow label="conversation_id" value={gap.conversationId} />
-              <IdRow label="source_message_id" value={gap.sourceMessageId} />
-            </div>
-          </PanelSection>
-
           <PanelSection title="Источники">
             {gap.sourceIds.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -381,38 +358,6 @@ export function GapDetailPanel({
             <PanelSection title="Обратная связь">
               {gap.feedback ? (
                 <div className="space-y-2 rounded-lg border border-med-border bg-med-bg/40 p-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-med-text-muted">feedback_id</span>
-                    <span
-                      className="min-w-0 flex-1 truncate font-mono text-xs text-med-text-secondary"
-                      title={gap.feedback.id}
-                    >
-                      {gap.feedback.id}
-                    </span>
-                    <CopyButton
-                      value={gap.feedback.id}
-                      className="inline-flex shrink-0 items-center rounded p-0.5 text-med-text-muted transition-colors hover:bg-med-surface hover:text-med-primary"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-med-text-muted">Оценка</span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
-                        gap.feedback.rating === 'negative'
-                          ? 'border-med-error/30 bg-med-error/10 text-med-text-primary'
-                          : 'border-med-success/30 bg-med-success/10 text-med-text-primary'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          gap.feedback.rating === 'negative' ? 'bg-med-error' : 'bg-med-success'
-                        }`}
-                      />
-                      {gap.feedback.rating === 'negative' ? 'Негативная' : 'Положительная'}
-                    </span>
-                  </div>
-
                   {gap.feedback.comment && (
                     <blockquote className="border-l-2 border-med-border pl-2.5 text-sm leading-5 text-med-text-secondary">
                       «{gap.feedback.comment.replace(/^\[[a-z_]+\]\s*/, '').trim()}»
@@ -489,17 +434,7 @@ export function GapDetailPanel({
         </div>
 
         <footer className="border-t border-med-border bg-med-surface px-6 py-3">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onRequestStatus(gap, 'in_review')}
-              disabled={gap.status !== 'open'}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-med-border-strong bg-med-surface px-3 text-sm font-semibold text-med-primary transition-colors hover:bg-med-primary-light/40 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Play className="h-4 w-4" />
-              Взять в работу
-            </button>
-
+          <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
               onClick={() => {

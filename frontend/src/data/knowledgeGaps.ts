@@ -13,7 +13,7 @@ export const DEFAULT_STATUS_FILTER: GapStatus[] = ['open', 'in_review'];
 
 export const STATUS_OPTIONS: Array<{ value: GapStatus; label: string; dotClass: string }> = [
   { value: 'open', label: 'Открыт', dotClass: 'bg-med-warning' },
-  { value: 'in_review', label: 'В работе', dotClass: 'bg-med-primary' },
+  // { value: 'in_review', label: 'В работе', dotClass: 'bg-med-primary' },
   { value: 'resolved', label: 'Закрыт', dotClass: 'bg-med-success' },
   { value: 'dismissed', label: 'Отклонён', dotClass: 'bg-med-text-muted' },
 ];

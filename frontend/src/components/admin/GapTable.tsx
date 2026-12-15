@@ -12,8 +12,17 @@ import { KnowledgeGap } from '../../types/knowledgeGaps';
 import { formatDateTime, formatDayLabel, formatTime, shortId } from '../../lib/format';
 import { CopyButton } from './CopyButton';
 import { ReasonBadge, SourceBadge, StatusBadge } from './GapBadges';
+import { FeedbackReasonCode, getFeedbackReason } from '../../data/feedbackReasons';
 
 export type RequestedGapStatus = 'in_review' | 'resolved' | 'dismissed';
+
+function formatReasonLabel(reason: string | null | undefined): string {
+  if (!reason) return '—';
+  const trimmed = reason.trim().replace(/^user_feedback:/, '');
+  const known = getFeedbackReason(trimmed as FeedbackReasonCode);
+  if (known) return known.label;
+  return trimmed || '—';
+}
 
 interface GapTableProps {
   gaps: KnowledgeGap[];
@@ -254,20 +263,7 @@ function GapRow({
       </td>
 
       <td className="px-2.5 py-3 align-middle">
-        <span
-          className="line-clamp-2 text-sm leading-5 text-med-text-secondary"
-          title={gap.resolvedQuery}
-        >
-          {gap.resolvedQuery || '—'}
-        </span>
-      </td>
-
-      <td className="px-2.5 py-3 align-middle">
-        <SourceBadge source={gap.source} />
-      </td>
-
-      <td className="px-2.5 py-3 align-middle">
-        <ReasonBadge reason={gap.reason} />
+        <ReasonBadge reason={gap.answerabilityReason} />
       </td>
 
       <td className="px-2.5 py-3 align-middle">
@@ -333,13 +329,11 @@ export function GapTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1062px] table-fixed border-collapse text-left">
+        <table className="w-full min-w-[866px] table-fixed border-collapse text-left">
           <colgroup>
             <col className="w-[96px]" />
             <col className="w-[176px]" />
             <col className="w-[100px]" />
-            <col className="w-[150px]" />
-            <col className="w-[138px]" />
             <col className="w-[170px]" />
             <col className="w-[98px]" />
             <col className="w-[82px]" />
@@ -356,15 +350,8 @@ export function GapTable({
               </th>
               <th
                 className="px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-med-text-muted"
-                title="Сколько похожих пробелов бэк предлагает объединить"
               >
                 Похожих
-              </th>
-              <th className="px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-med-text-muted">
-                Нормализованный запрос
-              </th>
-              <th className="px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-med-text-muted">
-                Источник
               </th>
               <th className="px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-med-text-muted">
                 Причина
@@ -418,9 +405,9 @@ export function GapTableSkeleton() {
       </div>
 
       <div className="overflow-hidden">
-        <div className="min-w-[1080px]">
-          <div className="grid grid-cols-[96px_176px_100px_150px_138px_170px_98px_82px_82px_70px] gap-2 border-b border-med-border bg-med-bg/40 px-3 py-3">
-            {Array.from({ length: 10 }).map((_, index) => (
+        <div className="min-w-[866px]">
+          <div className="grid grid-cols-[96px_176px_100px_170px_98px_82px_82px_70px] gap-2 border-b border-med-border bg-med-bg/40 px-3 py-3">
+            {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="h-3 animate-pulse rounded bg-med-border/60" />
             ))}
           </div>
@@ -428,7 +415,7 @@ export function GapTableSkeleton() {
           {Array.from({ length: 6 }).map((_, row) => (
             <div
               key={row}
-              className="grid grid-cols-[96px_176px_150px_138px_170px_98px_82px_82px_70px] items-center gap-2 border-t border-med-border/60 px-3 py-4"
+              className="grid grid-cols-[96px_176px_100px_170px_98px_82px_82px_70px] items-center gap-2 border-t border-med-border/60 px-3 py-4"
             >
               <div className="h-3 w-14 animate-pulse rounded bg-med-bg" />
               <div className="space-y-1.5">
