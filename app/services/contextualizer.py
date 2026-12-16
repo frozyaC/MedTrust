@@ -933,6 +933,21 @@ class LLMContextualizer:
             )
             conn.commit()
 
+    def record_lookup(self, question: str, resolved: str, conversation_id: str,
+                      query_id: str, follow_up: bool, clarification: str | None) -> ContextualizationResult:
+        """Record a local structured lookup without rewriting it with the model."""
+        self._ensure_storage()
+        result = ContextualizationResult(
+            intent="ambiguous" if clarification else "follow_up" if follow_up else "new_question",
+            resolved_query=None if clarification else resolved,
+            entities={}, corrections=[], confidence=1.0,
+            clarification_required=bool(clarification), clarification_question=clarification,
+            depends_on_message_id=self._last_user_message_id(conversation_id) if follow_up else None,
+            status="clarification_required" if clarification else "ok",
+        )
+        self._save_result(conversation_id, query_id, question, result)
+        return result
+
     def resolve(
         self,
         current_question: str,

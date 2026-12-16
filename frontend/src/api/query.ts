@@ -12,6 +12,8 @@ export class QueryApiError extends Error {
 }
 
 interface QueryPatientPayload {
+  dms_company?: string;
+  dms_program?: string;
   age?: number;
   sex?: string;
   contraindications: string[];
@@ -38,6 +40,7 @@ interface SourceEvidenceCheck {
 
 interface AnswerReviewDiagnostics {
   status?: string;
+  stage?: string;
   source_evidence_check?: SourceEvidenceCheck;
   used_source_ids?: string[];
 }
@@ -88,6 +91,7 @@ function toQuerySources(sources: unknown): QuerySource[] {
       path: typeof source.path === 'string' ? source.path : null,
       snippet: typeof source.snippet === 'string' ? source.snippet : null,
       url: typeof source.url === 'string' ? source.url : null,
+      document_id: typeof source.document_id === 'string' ? source.document_id : undefined,
       citation: typeof source.citation === 'string' ? source.citation : undefined,
       used_in_answer: typeof source.used_in_answer === 'boolean' ? source.used_in_answer : undefined,
     };
@@ -102,6 +106,8 @@ export function toPatientPayload(patient: Patient | null): QueryPatientPayload |
 
   return {
     age: patient.age,
+    dms_company: patient.dms_company,
+    dms_program: patient.dms_program,
     sex: patient.sex,
     contraindications,
     ...(anamnesis ? { anamnesis } : {}),
@@ -171,6 +177,8 @@ export function isNoAnswer(data: QueryResponse): boolean {
   if (answerText.toLowerCase().includes('не найден подтверждающий источник')) return true;
 
   const status = data.answer_review_diagnostics?.status;
+  // Keep the program-specific clarification visible when coverage is unknown.
+  if (data.answer_review_diagnostics?.stage === 'dms_program_lookup') return false;
   const sources = Array.isArray(data.sources) ? data.sources : [];
   if (
     sources.length === 0 &&

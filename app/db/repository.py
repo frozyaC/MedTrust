@@ -242,6 +242,21 @@ class KnowledgeRepository:
             columns = [d.name for d in cursor.description]
             return [dict(zip(columns, row)) for row in rows]
 
+    def document_chunks(self, wiki_path: str) -> list[dict[str, Any]]:
+        """Read a specific Wiki article in order, without similarity ranking."""
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """
+                SELECT c.id AS chunk_id, c.document_id, c.section, c.content,
+                       d.title, d.wiki_path, d.path_segments, d.source_url
+                FROM knowledge_documents d JOIN knowledge_chunks c ON c.document_id = d.id
+                WHERE d.source_key = %s ORDER BY c.chunk_index
+                """,
+                (wiki_path,),
+            )
+            columns = [column.name for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
     def get_document(self, document_id: str) -> dict[str, Any] | None:
         with get_connection() as conn:
             row = conn.execute(

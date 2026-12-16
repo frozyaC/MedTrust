@@ -33,6 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (!query) return true;
     return (
       p.name.toLowerCase().includes(query) ||
+      [p.dms_company, p.dms_program].filter(Boolean).join(' ').toLowerCase().includes(query) ||
       p.allergies.some((a) => a.toLowerCase().includes(query)) ||
       p.chronic.some((c) => c.toLowerCase().includes(query)) ||
       p.contraindications.some((ci) => ci.toLowerCase().includes(query))
@@ -125,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Поиск по ФИО, телефону или карте"
+            placeholder="ФИО, компания или услуга по ДМС"
             className="w-[100%] pl-9 pr-3 py-2 bg-white text-xs text-[#0F172A] border border-[#BFDBFE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-transparent transition-all placeholder:text-[#94A3B8]"
           />
           {searchQuery && (

@@ -6,6 +6,7 @@ from typing import Any
 
 from app.core.config import get_settings
 from app.db.repository import KnowledgeRepository
+from app.services import dms
 from app.services.contextualizer import LLMContextualizer
 from app.services.answer_presentation import (
     ensure_bullet_format,
@@ -296,6 +297,8 @@ class RagService:
         process_outputs=trace_retrieval_outputs,
     )
     def search(self, question: str, patient: dict | None, top_k: int) -> list[dict]:
+        if dms.is_lookup(question):
+            return dms.lookup(question, patient, self.repository.document_chunks(dms.ARTICLE)).docs[:top_k]
         retrieval_query = self._retrieval_query(question, patient)
         return self.repository.hybrid_search(retrieval_query, self.embeddings.embed_one(retrieval_query), top_k)
 
@@ -3446,10 +3449,15 @@ class RagService:
         web_result_aspects: dict[str, list[str]] | None = None,
         retrieval_queries: list[str] | None = None,
     ) -> list[dict[str, Any]]:
-        sources: list[dict[str, Any]] = []
         selected_docs = RagService._wiki_sufficient_docs(
             docs, question=question or None, facets=retrieval_queries
         )
+        sources = RagService._wiki_sources(selected_docs, question)
+        return sources + RagService._web_sources(web_results, question, web_result_aspects)
+
+    @staticmethod
+    def _wiki_sources(selected_docs: list[dict], question: str) -> list[dict]:
+        sources = []
         for idx, doc in enumerate(selected_docs, start=1):
             sources.append({
                 "source_id": f"W{idx}", "source_type": "wiki", "title": doc["title"],
@@ -3469,6 +3477,12 @@ class RagService:
                 "relevance_query_aspect": doc.get("_relevance_query_aspect"),
                 "document_id": str(doc["document_id"]),
             })
+        return sources
+
+    @staticmethod
+    def _web_sources(web_results: list[WebSearchResult], question: str,
+                     web_result_aspects: dict[str, list[str]] | None) -> list[dict]:
+        sources = []
         for idx, result in enumerate(web_results, start=1):
             matched_aspects = (web_result_aspects or {}).get(result.url.rstrip("/").casefold(), []) or [question]
             assessment_query = matched_aspects[0] if len(matched_aspects) == 1 else question
@@ -3691,6 +3705,52 @@ class RagService:
             )
         )
 
+    def _dms_answer(self, question: str, patient: dict | None, conversation_id: str,
+                    query_id: str, memory_context: dict, previous: str) -> dict:
+        result = dms.lookup(question, patient, self.repository.document_chunks(dms.ARTICLE),
+                            previous, self._last_user_message(memory_context) or "")
+        context = self.contextualizer.record_lookup(
+            question, result.resolved, conversation_id, query_id, result.follow_up,
+            result.answer if result.clarification else None,
+        )
+        sources = self._wiki_sources(result.docs, result.resolved)
+        for source in sources:
+            source.pop("_internal_evidence_text", None)
+            source["used_in_answer"] = True
+        self.memory.add_message(conversation_id, "user", question, query_id=query_id)
+        if self.memory.all_messages_count(conversation_id) == 1:
+            self.memory.update_title(conversation_id, question)
+        self.memory.add_message(conversation_id, "assistant", result.answer, query_id=query_id, sources=sources)
+        diagnostics = self._answer_review_diagnostics()
+        diagnostics.update({
+            "status": "passed" if result.confirmed else "clarification_required" if result.clarification else "insufficient_evidence",
+            "stage": "dms_program_lookup",
+            "review_mode": "exact_wiki_program",
+            "source_ids": [s["source_id"] for s in sources],
+            "source_checks_passed": result.confirmed,
+            "used_source_ids": [s["source_id"] for s in sources],
+            "source_evidence_check": {
+                "wiki_strong_match": result.confirmed,
+                "wiki_evidence_available": bool(sources),
+                "web_search_status": "not_attempted",
+                "facet_coverage": [{"query": result.resolved, "wiki_sufficient": result.confirmed}],
+            },
+        })
+        return {
+            "query_id": query_id, "conversation_id": conversation_id, "answer": result.answer,
+            "answer_reviewed": True, "source_checks_passed": result.confirmed,
+            "answer_validation_mode": "dms_program_lookup", "answer_review_diagnostics": diagnostics,
+            "resource_usage": self._resource_usage(), "sources": sources,
+            "retrieval": [{**doc, "chunk_id": str(doc["chunk_id"]), "document_id": str(doc["document_id"]),
+                           "path": doc["wiki_path"], "eligible_for_answer": True} for doc in result.docs],
+            "search_backend": "local_wiki_only", "web_search_attempted": False, "web_search_used": False,
+            "web_search_status": "not_attempted", "web_search_policy": "disabled_for_query_endpoint",
+            "web_search_by_facet": [], "web_search_queries": [], "attempted_web_queries": [],
+            "raw_question": question, "resolved_query": context.resolved_query,
+            "query_context": context.as_dict(), "retrieval_query": result.resolved,
+            "retrieval_queries": [result.resolved],
+        }
+
     @traceable_span(
         name="MedTrust RAG query",
         run_type="chain",
@@ -3717,6 +3777,11 @@ class RagService:
                 question, conversation_id, query_id, memory_context, previous_message
             )
 
+        previous = (self._last_assistant_message(memory_context) or {}).get("content") or ""
+        if dms.is_lookup(question, previous):
+            return self._dms_answer(question, patient, conversation_id, query_id, memory_context, previous)
+        if patient:
+            patient = {k: v for k, v in patient.items() if k not in {"dms_company", "dms_program"}}
         contextualization = self.contextualizer.resolve(
             current_question=question,
             memory_context=memory_context,
