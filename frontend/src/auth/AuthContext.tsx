@@ -12,7 +12,7 @@ interface AuthState {
   user: AuthUser | null;
   loading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: (background?: boolean) => Promise<void>;
   login: (login: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }

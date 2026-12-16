@@ -6,7 +6,13 @@ export class ApiError extends Error {
 }
 
 export function apiBaseUrl(): string {
-  return (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+  const base = (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+  // Keep the SameSite session cookie on the page's loopback host.
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return base.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/i, (_, scheme) => scheme + host);
+  }
+  return base;
 }
 
 export async function apiFetch(

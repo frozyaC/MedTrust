@@ -98,8 +98,14 @@ function toQuerySources(sources: unknown): QuerySource[] {
   });
 }
 
-export function toPatientPayload(patient: Patient | null): QueryPatientPayload | undefined {
+export type CrmPatientContext = Pick<Patient, 'age' | 'dms_company' | 'dms_program'>;
+
+export function toPatientPayload(patient: Patient | CrmPatientContext | null): QueryPatientPayload | undefined {
   if (!patient) return undefined;
+  if (!('chronic' in patient)) {
+    const { age, dms_company, dms_program } = patient;
+    return { age, dms_company, dms_program, contraindications: [] };
+  }
 
   const contraindications = [...patient.contraindications, ...patient.allergies].filter(Boolean);
   const anamnesis = patient.chronic.length > 0 ? patient.chronic.join(', ') : undefined;
@@ -192,7 +198,7 @@ export function isNoAnswer(data: QueryResponse): boolean {
 
 export async function askKnowledgeBase(
   question: string,
-  patient: Patient | null,
+  patient: Patient | CrmPatientContext | null,
   conversationId?: string,
 ): Promise<QueryResponse> {
   const patientPayload = toPatientPayload(patient);

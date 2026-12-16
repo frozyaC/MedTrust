@@ -1,3 +1,7 @@
 {
-  "cleanUrls": ["/index.html"]
+  "cleanUrls": ["/index.html", "/mango.html"],
+  "rewrites": [
+    { "source": "/mango", "destination": "/mango.html" },
+    { "source": "/:path([^.]+)?", "destination": "/index.html" }
+  ]
 }

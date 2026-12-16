@@ -12,6 +12,7 @@ interface AnswerBlockProps {
   conflictWarning?: string;
   onViewConflictSources?: () => void;
   hideQuestion?: boolean;
+  compact?: boolean;
   considersHistory?: boolean;
   onCancelGap?: (gapId: string | number) => Promise<void>;
 }
@@ -43,6 +44,7 @@ export const AnswerBlock: React.FC<AnswerBlockProps> = ({
   conflictWarning,
   onViewConflictSources,
   hideQuestion = false,
+  compact = false,
   considersHistory = false,
   onCancelGap,
 }) => {
@@ -127,8 +129,8 @@ const showNotFromKb =
         )
       }
 
-      <div className="bg-white rounded-xl border border-[#BFDBFE] p-6 shadow-sm relative overflow-hidden">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#EFF6FF]">
+      <div className={`bg-white rounded-xl border border-[#BFDBFE] shadow-sm relative overflow-hidden ${compact ? 'p-3' : 'p-6'}`}>
+        <div className={`flex items-center justify-between border-b border-[#EFF6FF] ${compact ? 'pb-2 mb-2' : 'pb-4 mb-4'}`}>
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-[#DBEAFE] flex items-center justify-center text-[#2563EB]">
               <Sparkles className="w-4 h-4" />
@@ -136,7 +138,7 @@ const showNotFromKb =
             <span className="font-semibold text-sm text-[#0F172A]">Ответ базы знаний</span>
           </div>
 
-          <div className="flex flex-wrap justify-end gap-2">
+          {!compact && <div className="flex flex-wrap justify-end gap-2">
             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
               selectedPatient 
                 ? 'bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD]' 
@@ -150,7 +152,7 @@ const showNotFromKb =
                 Учитывает историю диалога
               </span>
             )}
-          </div>
+          </div>}
         </div>
 
         <div className="space-y-4 text-sm leading-relaxed text-[#0F172A] answer-markdown">

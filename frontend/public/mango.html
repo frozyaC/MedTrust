@@ -24,6 +24,9 @@ body{font-size:13px;background:#f0f3f7} .layout{max-width:2100px;gap:12px;paddin
   font:14px/1.45 system-ui,Arial,sans-serif;
 }
 #mt-window[open] { display:flex; flex-direction:column }
+#mt-window.mt-live { height:min(850px, calc(100dvh - var(--mt-top) - 12px)) }
+#mt-window.mt-live :is(.mt-demo,.mt-body,.mt-actions) { display:none }
+#mt-window iframe { display:block; width:100%; min-height:0; flex:1; border:0 }
 #mt-window svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none }
 #mt-window button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; line-height:1.3 }
 #mt-window button:disabled { opacity:1; cursor:default }
@@ -92,6 +95,7 @@ body{font-size:13px;background:#f0f3f7} .layout{max-width:2100px;gap:12px;paddin
   .mt-answer p { line-height:1.4 }
 }
 @media (max-width:680px) {
+  #mt-window.mt-live { height:calc(100dvh - 16px) }
   #mt-window { --mt-pad:11px; --mt-gap:8px; left:8px; top:8px; width:calc(100% - 16px); max-height:calc(100dvh - 16px) }
   .mt-top, .mt-actions { padding:9px; gap:7px }
   #mt-window .mt-search button { padding:0 8px; font-size:12px }
@@ -299,6 +303,44 @@ patient();render(0);
   const close = $('mt-close');
   const plural = new Intl.PluralRules('ru');
   const years = {one: 'год', few: 'года', many: 'лет'};
+  // Keep the original static preview for an HTML file opened from disk.
+  const live = ['http:', 'https:'].includes(location.protocol);
+  let frame;
+
+  function publishPatient() {
+    if (!frame) return;
+    if (!dialog.open) {
+      frame.contentWindow.postMessage({type:'mango:hide'}, location.origin);
+      return;
+    }
+    const {name, age} = patients[person];
+    const patient = {id:String(10452 + person), name, age};
+    // A guarantee letter or a program directory entry is not a DMS policy.
+    const dms = policies[person].filter(([title,,,,type]) =>
+      type === 'Страховка' && /^ДМС(?:\s|[·:—-]|$)/i.test(title.trim()));
+    if (dms.length === 1) {
+      const [title, company] = dms[0];
+      const program = title.trim().replace(/^ДМС[\s·:—-]*/i, '');
+      if (company.trim() && program && company.trim().length <= 100 && program.length <= 300) {
+        patient.dms_company = company.trim();
+        patient.dms_program = program;
+      }
+    }
+    frame.contentWindow.postMessage({type:'mango:patient', patient}, location.origin);
+  }
+
+  function mountWidget() {
+    frame = document.createElement('iframe');
+    frame.title = 'Помощник MedTrust';
+    frame.src = '/mango-widget.html';
+    dialog.classList.add('mt-live');
+    dialog.append(frame);
+    window.addEventListener('message', event => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      if (event.data?.type === 'medtrust:ready') publishPatient();
+      if (event.data?.type === 'medtrust:close' && dialog.open) dismiss();
+    });
+  }
 
   function updatePatient() {
     const {name, age} = patients[person];
@@ -308,6 +350,7 @@ patient();render(0);
     launch.title = label;
     launch.setAttribute('aria-label', label);
     launch.setAttribute('aria-expanded', String(dialog.open));
+    publishPatient();
   }
 
   // Follow the CRM grid when either side panel is resized or hidden.
@@ -330,6 +373,7 @@ patient();render(0);
     if (!event.target.closest('#mt-launch')) return;
     if (dialog.open) return dismiss();
     position();
+    if (live && !frame) mountWidget();
     panel.inert = true;
     dialog.show();
     updatePatient();
@@ -337,7 +381,7 @@ patient();render(0);
   });
   new MutationObserver(() => {
     if (dialog.open) updatePatient();
-  }).observe(card, {childList:true});
+  }).observe(card, {childList:true, subtree:true});
   close.addEventListener('click', dismiss);
   document.addEventListener('keydown', event => {
     if (dialog.open && event.key === 'Escape' && !$('modal').open) dismiss();
