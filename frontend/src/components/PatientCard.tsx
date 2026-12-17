@@ -41,6 +41,12 @@ export const PatientCard: React.FC<PatientCardProps> = ({ patient, isSelected, o
         )}
       </div>
 
+      {patient.dms_policy && (
+        <div className="my-2 text-xs font-semibold text-[#1D4ED8]">
+          ДМС · {patient.dms_policy}
+        </div>
+      )}
+
       {/* Tags */}
       <div className="flex flex-wrap gap-1.5 my-2">
         {patient.allergies.length > 0 ? (
