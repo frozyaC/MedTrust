@@ -12,6 +12,7 @@ export class QueryApiError extends Error {
 }
 
 interface QueryPatientPayload {
+  dms_policy?: string;
   age?: number;
   sex?: string;
   contraindications: string[];
@@ -97,12 +98,12 @@ function toQuerySources(sources: unknown): QuerySource[] {
 }
 
 
-export type CrmPatientContext = Pick<Patient, 'age'>;
+export type CrmPatientContext = Pick<Patient, 'age' | 'dms_policy'>;
 
 export function toPatientPayload(patient: Patient | CrmPatientContext | null): QueryPatientPayload | undefined {
   if (!patient) return undefined;
   if (!('chronic' in patient)) {
-    return { age: patient.age, contraindications: [] };
+    return { age: patient.age, dms_policy: patient.dms_policy, contraindications: [] };
   }
 
   const contraindications = [...patient.contraindications, ...patient.allergies].filter(Boolean);
@@ -110,6 +111,7 @@ export function toPatientPayload(patient: Patient | CrmPatientContext | null): Q
 
   return {
     age: patient.age,
+    dms_policy: patient.dms_policy,
     sex: patient.sex,
     contraindications,
     ...(anamnesis ? { anamnesis } : {}),

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 
 class PatientContext(BaseModel):
+    dms_policy: str | None = Field(default=None, max_length=200)
     age: int | None = Field(default=None, ge=0, le=130)
     sex: str | None = None
     contraindications: list[str] = Field(default_factory=list)

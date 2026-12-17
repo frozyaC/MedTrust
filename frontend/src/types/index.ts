@@ -1,6 +1,7 @@
 export interface Patient {
   id: string;
   name: string;
+  dms_policy?: string;
   age: number;
   sex: 'Ж' | 'М';
   allergies: string[];
