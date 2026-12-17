@@ -16,7 +16,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1002',
-    dms_policy: 'МедГарант Плюс Расширенный',
 
     name: 'Петров Иван Ильич',
     age: 58,
@@ -28,7 +27,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1003',
-    dms_policy: 'ВитаПолис Базовый',
 
     name: 'Смирнова Ольга Викторовна',
     age: 27,
@@ -40,7 +38,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1004',
-    dms_policy: 'ВитаПолис Расширенный',
 
     name: 'Кузнецова Мария Сергеевна',
     age: 29,
@@ -64,7 +61,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1006',
-    dms_policy: 'КардиоЩит Расширенный',
 
     name: 'Соколов Дмитрий Николаевич',
     age: 61,
@@ -76,7 +72,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1007',
-    dms_policy: 'МедГарант Плюс Расширенный',
 
     name: 'Волкова Ирина Алексеевна',
     age: 45,
@@ -100,7 +95,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1009',
-    dms_policy: 'КардиоЩит Базовый',
 
     name: 'Лебедев Сергей Иванович',
     age: 67,
@@ -112,7 +106,6 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1010',
-    dms_policy: 'ВитаПолис Расширенный',
 
     name: 'Федорова Нина Васильевна',
     age: 74,

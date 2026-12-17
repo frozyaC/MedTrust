@@ -279,6 +279,8 @@ class RagService:
     def _retrieval_query(question: str, patient: dict | None) -> str:
         parts = [question]
         if patient:
+            if patient.get("dms_policy") and re.search(r"дмс|страхов|полис|покрыти|покрыва", question, re.I):
+                parts.append(f"Полис ДМС пациента: {patient['dms_policy']}")
             if patient.get("age") is not None:
                 parts.append(f"Возраст пациента: {patient['age']}")
             if patient.get("sex"):
