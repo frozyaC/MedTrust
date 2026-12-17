@@ -1,36 +1,10 @@
 import { Patient, AnswerData } from '../types';
 
-const DMS = {
-  medGarantEcg: {
-    dms_company: 'МедГарант Плюс',
-    dms_program: 'Приём кардиолога, ЭКГ в покое, липидограмма',
-  },
-  medGarantHolter: {
-    dms_company: 'МедГарант Плюс',
-    dms_program: 'Приём кардиолога, приём аритмолога, ЭКГ в покое, ЭхоКГ, Холтер, СМАД, УЗДГ сосудов, липидограмма',
-  },
-  vitaEcg: {
-    dms_company: 'ВитаПолис',
-    dms_program: 'Приём кардиолога, ЭКГ в покое',
-  },
-  vitaEcho: {
-    dms_company: 'ВитаПолис',
-    dms_program: 'Приём кардиолога, ЭКГ в покое, ЭхоКГ, липидограмма',
-  },
-  cardioSmad: {
-    dms_company: 'КардиоЩит',
-    dms_program: 'Приём кардиолога, приём аритмолога, ЭКГ в покое, ЭхоКГ, Холтер, СМАД, липидограмма',
-  },
-  cardioRehab: {
-    dms_company: 'КардиоЩит',
-    dms_program: 'Приём кардиолога, приём аритмолога, приём кардиохирурга, ЭКГ в покое, ЭхоКГ, Холтер, СМАД, УЗДГ сосудов, липидограмма, нагрузочные тесты',
-  },
-};
 
 export const MOCK_PATIENTS: Patient[] = [
   {
     id: 'crm-1001',
-    ...DMS.medGarantEcg,
+
     name: 'Иванова Анна Петровна',
     age: 34,
     sex: 'Ж',
@@ -41,7 +15,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1002',
-    ...DMS.medGarantHolter,
+
     name: 'Петров Иван Ильич',
     age: 58,
     sex: 'М',
@@ -52,7 +26,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1003',
-    ...DMS.vitaEcg,
+
     name: 'Смирнова Ольга Викторовна',
     age: 27,
     sex: 'Ж',
@@ -63,7 +37,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1004',
-    ...DMS.vitaEcho,
+
     name: 'Кузнецова Мария Сергеевна',
     age: 29,
     sex: 'Ж',
@@ -74,7 +48,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1005',
-    ...DMS.cardioSmad,
+
     name: 'Орлова Елена Андреевна',
     age: 36,
     sex: 'Ж',
@@ -85,7 +59,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1006',
-    ...DMS.cardioRehab,
+
     name: 'Соколов Дмитрий Николаевич',
     age: 61,
     sex: 'М',
@@ -96,7 +70,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1007',
-    ...DMS.medGarantHolter,
+
     name: 'Волкова Ирина Алексеевна',
     age: 45,
     sex: 'Ж',
@@ -107,7 +81,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1008',
-    ...DMS.vitaEcg,
+
     name: 'Морозов Павел Викторович',
     age: 52,
     sex: 'М',
@@ -118,7 +92,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1009',
-    ...DMS.cardioSmad,
+
     name: 'Лебедев Сергей Иванович',
     age: 67,
     sex: 'М',
@@ -129,7 +103,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1010',
-    ...DMS.vitaEcho,
+
     name: 'Федорова Нина Васильевна',
     age: 74,
     sex: 'Ж',
@@ -140,7 +114,7 @@ export const MOCK_PATIENTS: Patient[] = [
   },
   {
     id: 'crm-1011',
-    ...DMS.cardioRehab,
+
     name: 'Егоров Борис Петрович',
     age: 83,
     sex: 'М',

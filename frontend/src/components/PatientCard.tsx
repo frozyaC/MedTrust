@@ -41,15 +41,6 @@ export const PatientCard: React.FC<PatientCardProps> = ({ patient, isSelected, o
         )}
       </div>
 
-      {(patient.dms_company || patient.dms_program) && (
-        <div className="my-2 text-xs text-[#334155]">
-          <div className="font-semibold text-[#1D4ED8]">
-            {['ДМС', patient.dms_company].filter(Boolean).join(' · ')}
-          </div>
-          <div className="mt-0.5">{patient.dms_program}</div>
-        </div>
-      )}
-
       {/* Tags */}
       <div className="flex flex-wrap gap-1.5 my-2">
         {patient.allergies.length > 0 ? (

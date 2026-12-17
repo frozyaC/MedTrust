@@ -7,8 +7,6 @@ export interface Patient {
   chronic: string[];
   contraindications: string[];
   lastVisit?: string;
-  dms_company?: string;
-  dms_program?: string;
 }
 
 export interface Source {

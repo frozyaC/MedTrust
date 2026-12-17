@@ -10,9 +10,7 @@ function isPatient(value: unknown): value is MangoPatient {
   const p = value as Partial<MangoPatient>;
   return typeof p.id === 'string' && /^\d+$/.test(p.id)
     && typeof p.name === 'string' && !!p.name.trim()
-    && typeof p.age === 'number' && Number.isInteger(p.age) && p.age >= 0 && p.age <= 130
-    && (p.dms_company === undefined || typeof p.dms_company === 'string')
-    && (p.dms_program === undefined || typeof p.dms_program === 'string');
+    && typeof p.age === 'number' && Number.isInteger(p.age) && p.age >= 0 && p.age <= 130;
 }
 
 function Widget() {

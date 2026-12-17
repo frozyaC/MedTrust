@@ -33,7 +33,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (!query) return true;
     return (
       p.name.toLowerCase().includes(query) ||
-      [p.dms_company, p.dms_program].filter(Boolean).join(' ').toLowerCase().includes(query) ||
       p.allergies.some((a) => a.toLowerCase().includes(query)) ||
       p.chronic.some((c) => c.toLowerCase().includes(query)) ||
       p.contraindications.some((ci) => ci.toLowerCase().includes(query))
