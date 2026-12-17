@@ -299,7 +299,16 @@ class RagService:
     )
     def search(self, question: str, patient: dict | None, top_k: int) -> list[dict]:
         retrieval_query = self._retrieval_query(question, patient)
-        return self.repository.hybrid_search(retrieval_query, self.embeddings.embed_one(retrieval_query), top_k)
+        results = self.repository.hybrid_search(retrieval_query, self.embeddings.embed_one(retrieval_query), top_k)
+        policy = (patient or {}).get("dms_policy")
+        if policy and re.search(r"дмс|страхов|полис|покрыти|покрыва", question, re.I):
+            matches = self.repository.chunks_matching_section(policy)
+            if matches:
+                matched_ids = {str(doc["chunk_id"]) for doc in matches}
+                for doc in matches:
+                    doc["_patient_context_match"] = True
+                results = matches + [doc for doc in results if str(doc["chunk_id"]) not in matched_ids]
+        return results[:top_k]
 
     @staticmethod
     def _question_intents(question: str) -> set[str]:
@@ -831,6 +840,12 @@ class RagService:
         """
         if not docs:
             return []
+        preferred = [doc for doc in docs if doc.get("_patient_context_match")]
+        if preferred:
+            limit = max(1, int(getattr(get_settings(), "rag_max_wiki_sources", 3)))
+            others = [doc for doc in docs if not doc.get("_patient_context_match")]
+            selected = cls._wiki_sufficient_docs(others, question=question, facets=facets) if others else []
+            return (preferred + selected)[:limit]
         if facets and len(facets) > 1:
             # Score each passage against the facet that retrieved it. Re-scoring every
             # chunk against the whole composite query loses valid local evidence when

@@ -242,6 +242,19 @@ class KnowledgeRepository:
             columns = [d.name for d in cursor.description]
             return [dict(zip(columns, row)) for row in rows]
 
+    def chunks_matching_section(self, name: str) -> list[dict[str, Any]]:
+        """Find indexed sections whose heading contains a complete context name."""
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """SELECT c.id AS chunk_id, c.document_id, c.section, c.content,
+                          d.title, d.wiki_path, d.path_segments, d.source_url
+                   FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id
+                   WHERE lower(c.section) LIKE %s ORDER BY d.wiki_path, c.chunk_index""",
+                ('%' + name.lower().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%',),
+            )
+            columns = [column.name for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
     def document_chunks(self, wiki_path: str) -> list[dict[str, Any]]:
         """Read a specific Wiki article in order, without similarity ranking."""
         with get_connection() as conn:
