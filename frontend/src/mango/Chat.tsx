@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, LoaderCircle, Search, Sparkles, UserCheck } from 'lucide-react';
+import { ChevronDown, LoaderCircle, MessageSquarePlus, Search, Sparkles, UserCheck } from 'lucide-react';
 import { askKnowledgeBase, isNoAnswer, loadConversationItems, mapQueryResponse, QueryApiError, type CrmPatientContext } from '../api/query';
 import { loadPopularQuestions } from '../data/popularQuestions';
 import type { ConversationItem } from '../types';
@@ -79,6 +79,16 @@ export function Chat({ patient, active, storageKey }: Props) {
     input.current?.setSelectionRange(value.length, value.length);
   }
 
+  function startNewChat() {
+    remember();
+    setHistory('ready');
+    setItems([]);
+    setDraft('');
+    setError('');
+    setExpanded(true);
+    input.current?.focus();
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
     const question = draft.trim();
@@ -116,7 +126,11 @@ export function Chat({ patient, active, storageKey }: Props) {
       <section className="shrink-0 rounded-xl border border-blue-200 bg-white p-3 shadow-xs">
         <div className="flex items-center gap-2 rounded-lg border border-blue-100 border-l-4 border-l-blue-500 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
           <UserCheck size={17} className="shrink-0" />
-          <span>{patient.name} · {patient.age} {yearLabels[years.select(patient.age)]}</span>
+          <span className="min-w-0 flex-1">{patient.name} · {patient.age} {yearLabels[years.select(patient.age)]}</span>
+          <button type="button" onClick={startNewChat} disabled={sending}
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">
+            <MessageSquarePlus size={15} /> Новый диалог
+          </button>
         </div>
         <form className="mt-2 flex gap-2" onSubmit={send}>
           <input ref={input} value={draft} aria-label="Вопрос пациента" maxLength={4000} readOnly={sending}
