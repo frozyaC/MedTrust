@@ -184,7 +184,6 @@ export function isNoAnswer(data: QueryResponse): boolean {
 
   const status = data.answer_review_diagnostics?.status;
   // Keep the program-specific clarification visible when coverage is unknown.
-  if (data.answer_review_diagnostics?.stage === 'dms_program_lookup') return false;
   const sources = Array.isArray(data.sources) ? data.sources : [];
   if (
     sources.length === 0 &&
